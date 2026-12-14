@@ -1,0 +1,16 @@
+[project]
+name = "kestrel-mk1-data"
+version = "0.1.0"
+description = "Pipa data & pelatihan jaringan nilai Kestrel MK1 (pembaca KMRCDS01, encoder fitur, trainer NumPy, notebook Kaggle)."
+requires-python = ">=3.12"
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
