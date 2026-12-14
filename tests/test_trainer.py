@@ -10,7 +10,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from kmrcds01 import HASIL_SERI, PENANDA, REKAM_DTYPE, REKAM_UKURAN, baca_semua  # noqa: E402
-from trainer import BATAS_MATE, kuantisasi, latih  # noqa: E402
+import tempfile
+
+from trainer import BATAS_MATE, LAJU_BAWAAN, KonfigLatih, kuantisasi, latih  # noqa: E402
 
 FEN_UJI = b"4k3/8/8/8/8/8/8/4K3 w - - 0 1"
 
@@ -77,3 +79,18 @@ def test_batas_mate_menyaring_skor_absolut() -> None:
     rekam["skor"] = [29999, -30000, 0, 15000]
     sisa = np.abs(rekam["skor"].astype(np.float32)) < BATAS_MATE
     assert sisa.tolist() == [False, False, True, True]
+def test_peluruhan_laju_akhir_mencapai_target() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "mini.bin"
+        _tulis(path, _rekam_sintetis(64))
+        artefak = latih(str(path), KonfigLatih(epok=12, laju_akhir=0.002))
+        # laju epok terakhir tepat pada laju_akhir (peluruhan linear penuh).
+        assert abs(artefak["laju_akhir"] - 0.002) < 1e-9
+
+def test_tanpa_laju_akhir_konstan() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "mini.bin"
+        _tulis(path, _rekam_sintetis(64))
+        artefak = latih(str(path), KonfigLatih(epok=8))
+        # default gen-1: tanpa peluruhan, laju epok terakhir = laju awal.
+        assert abs(artefak["laju_akhir"] - LAJU_BAWAAN) < 1e-9

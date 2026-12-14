@@ -38,3 +38,19 @@ versi awalnya `0.x` (pra-1.0, belum stabil).
   seluruh batch dan mencetak metrik.
 - Notebook Kaggle (`notebooks/latihan-01.ipynb`) memuat tabel konfig terukur
   dan gerbang verifikasi kuantisasi/tanda.
+## 0.3.0 — 2026-12-14
+
+### Ditambahkan
+- Peluruhan laju linear di trainer (`KonfigLatih.laju_akhir`, default `None` =
+  konstan seperti gen-1): laju 0.01 → target per epok, Adam tidak memantul di
+  sekitar minimum dangkal pada data gen-2. Artefak kini memuat `laju_akhir`.
+- Notebook Kaggle gen-2 (`notebooks/latihan-02.ipynb`): muat seluruh
+  `dataset/*.bin` (gen-1 `train-*` + self-play depth-3 `gen2-*`), konfig
+  `epok=100, laju_akhir=0.002`, gerbang kuantisasi deviasi < 400 cp,
+  korelasi/tanda-benar, dan tabel perbandingan gen-1 vs gen-2.
+- Dua uji trainer: peluruhan laju mencapai `laju_akhir`, default konstan.
+
+### Diperbaiki
+- Notebook gen-1: jalur int8 di gerbang verifikasi memakai `.T` pada `w1`/`w2`
+  — sebelumnya gagal matmul di sel kuantisasi (bug ditemukan lewat eksekusi
+  ulang sel, bukan sekadar membaca).

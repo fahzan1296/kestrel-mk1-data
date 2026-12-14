@@ -57,6 +57,8 @@ class KonfigLatih:
     klip: float = KLIP_GRADIEN
     uji: float = 0.2
     bundel: int = 2048
+    # laju di epok terakhir; None = konstan (perilaku gen-1).
+    laju_akhir: float | None = None
     benih: int = 20261214
     bobot_hasil: float = BOBOT_HASIL
 
@@ -135,8 +137,15 @@ def latih(path_rekam: "str | Path | list", konfig: KonfigLatih | None = None) ->
     v = [np.zeros_like(p) for p in (w1, b1, w2, b2)]
     langkah_adam = 0
 
+    # laju Adam di awal tiap epok; bila laju_akhir diberikan, peluruhan linear
+    # dari konfig.laju ke laju_akhir (None = konstan, perilaku gen-1).
+    tuju_laju = konfig.laju_akhir if konfig.laju_akhir is not None else konfig.laju
+    fraksi_laju = 1.0 / max(konfig.epok - 1, 1) if konfig.laju_akhir is not None else 0.0
+
     kerugian = 0.0
     for _epok in range(konfig.epok):
+        # peluruhan linear laju per epok (dihitung di awal setiap epok).
+        laju = konfig.laju + fraksi_laju * _epok * (tuju_laju - konfig.laju)
         urutan_latih = rng.permutation(idx_latih)
         for i_awal in range(0, len(urutan_latih), konfig.bundel):
             idx = urutan_latih[i_awal:i_awal + konfig.bundel]
@@ -178,7 +187,7 @@ def latih(path_rekam: "str | Path | list", konfig: KonfigLatih | None = None) ->
                 v[i] = 0.999 * v[i] + 0.001 * g * g
                 mhat = m[i] / (1.0 - 0.9**langkah_adam)
                 vhat = v[i] / (1.0 - 0.999**langkah_adam)
-                p -= konfig.laju * mhat / (np.sqrt(vhat) + 1e-8)
+                p -= laju * mhat / (np.sqrt(vhat) + 1e-8)
 
     # ukur pada data uji: model yang hanya bagus di data latih tak berguna.
     h_pre = x_uji @ w1.T + b1
@@ -197,6 +206,7 @@ def latih(path_rekam: "str | Path | list", konfig: KonfigLatih | None = None) ->
         "bobot_hasil_norm": float(bobot_hasil),
         "fitur": FITUR_TOTAL,
         "kerugian": kerugian,
+        "laju_akhir": float(laju),
         "rmse_uji": float(np.sqrt(np.mean(galat_uji * galat_uji)) * CP_KLIP),
         "korelasi_uji": _korelasi(prediksi_uji, y_uji),
         "tanda_benar": _tanda_benar(prediksi_uji, y_uji),
